@@ -9,6 +9,9 @@
 - 量測（i9-13900K＋RTX 4080＋UHD 770，未提權，依序執行；每版連續 100 次與間隔 1 秒 14 次）：連續 33.4→5.6 ms CPU、98→8.4 ms 回應；間隔 39.1→4.5 ms CPU、102→7.5 ms 回應。`READ` 只少了 NVIDIA 的 GPU Power、GPU Board Power 與 15 個 D3D 項目；`READALL` 清單與舊版 `READ` 相同（123 列）。以 `HardwareSensorService` 串接新舊 sidecar，選出的裝置識別碼與感測器來源相同。
 - 驗證：`cargo fmt --check`、clippy `-D warnings`、89 個單元＋5 個安裝契約測試、release build、`dotnet format --verify-no-changes`、sidecar 單檔 publish 全部通過；mt.exe 確認 requireAdministrator。視窗回歸測試加上「沿用版面＝重新量測」與「12 張 GPU 需捲動」兩種情況。
 - 未驗證：提權下的新 sidecar 與實際 CPU 溫度、其他 NVIDIA 世代、多張 NVIDIA 與 AMD GPU、實際視窗畫面、安裝程式。未升版、未發行、未覆蓋安裝中的程式；安裝版需重新安裝才會受益。
+- 後續（同日，使用者要求更新安裝版）：CI run 51320940919（e9f6854）成功；下載其安裝程式並核對 SHA256（0EC26EC9…724DC2），經 UAC 以管道 EXIT 正常結束舊版後靜默安裝，exit 0；安裝檔雜湊與 CI 可攜版相同，設定檔未變，`schtasks /Run` 免 UAC 啟動新版。
+- 安裝版實測（提權、隱藏、各 60 秒）：主程式 0.312→0.047 s、sidecar 0.828→0.172 s CPU，合計約 −81%；舊版為 55b1e03，因此包含 c1c4901 的效果。private memory 為 9.4→4.8 MB 與 99.3→80.9 MB，但新版剛啟動、舊版已執行一天，不可視為等同條件。
+- 提權驗證：以相同 sidecar 執行 `HardwareSensorService`，選出 CPU Package 44–47 °C、RTX 4080 GPU Core 溫度與使用率；安裝版 `--diagnostics` 輸出完整 123 列，含 GPU Power 與 D3D。仍未驗證：實際視窗與系統匣畫面、其他 NVIDIA 世代、多張 NVIDIA 與 AMD GPU。
 
 ## 2026-10-24 Codex：背景更新與 sidecar 通訊修正（已驗證，本機提交）
 

@@ -542,6 +542,7 @@ impl HardwareSensorService {
     }
 
     /// 讀取完整的原始感測器樹（供 `--diagnostics` 使用），不停用任何昂貴的查詢。
+    /// 必須在同一個 sidecar 首次 [`Self::read`] 之前呼叫；`READ` 停用的查詢在該 sidecar 結束前不會恢復。
     pub fn read_raw(&mut self) -> Result<RawTree, SensorError> {
         self.read_tree("READALL")
     }

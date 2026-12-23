@@ -10,7 +10,7 @@ namespace ThermoTray.Sensors;
 /// <list type="bullet">
 /// <item><c>READ</c>：更新所有硬體並回傳一行 JSON 原始感測器樹（不做任何挑選或估算）。
 /// 首次讀取後停用 NVIDIA GPU 用不到的昂貴查詢，已停用的感測器不再輸出。</item>
-/// <item><c>READALL</c>：與 <c>READ</c> 相同但不停用任何查詢，供 <c>--diagnostics</c> 取得完整清單。</item>
+/// <item><c>READALL</c>：與 <c>READ</c> 相同但不停用任何查詢，供 <c>--diagnostics</c> 取得完整清單；須在首次 <c>READ</c> 之前使用。</item>
 /// <item><c>DRIVER</c>：回傳 PawnIO 驅動程式安裝狀態。</item>
 /// <item><c>EXIT</c> 或 stdin 關閉：關閉 LibreHardwareMonitor 並結束。</item>
 /// </list>
