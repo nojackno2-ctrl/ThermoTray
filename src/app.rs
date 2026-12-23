@@ -142,6 +142,7 @@ fn run_application(started_minimized: bool) -> Result<i32> {
         scroll: 0.0,
         cards_content_height: 0.0,
         cards_viewport_height: 0.0,
+        cards_maximum_height: MAXIMUM_CARDS_HEIGHT,
         receiver,
         poller: None,
         coordinator: Some(coordinator),
@@ -374,6 +375,8 @@ struct App {
     scroll: f32,
     cards_content_height: f32,
     cards_viewport_height: f32,
+    /// 最近一次調整視窗時採用的卡片清單高度上限，繪製時沿用以免重新量測整個版面。
+    cards_maximum_height: f32,
     receiver: Receiver<PollMessage>,
     poller: Option<Poller>,
     coordinator: Option<InstanceCoordinator>,
@@ -739,8 +742,8 @@ impl App {
         }
     }
 
-    /// 卡片清單可視高度上限：不超過 560 DIP，也不超出螢幕工作區。
-    fn maximum_cards_height(&self) -> f32 {
+    /// 卡片清單可視高度上限：不超過 560 DIP，也不超出螢幕工作區。`natural` 為不限制高度時的版面。
+    fn maximum_cards_height(&self, natural: &Composition) -> f32 {
         let mut info = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
         let monitor = unsafe { MonitorFromWindow(self.hwnd, MONITOR_DEFAULTTONEAREST) };
         let work_height = if unsafe { GetMonitorInfoW(monitor, &mut info) }.as_bool() {
@@ -749,8 +752,7 @@ impl App {
             900.0
         };
 
-        let composition = self.measure(f32::MAX);
-        let other = composition.height - composition.cards_viewport.height;
+        let other = natural.height - natural.cards_viewport.height;
         // 預留標題列空間
         (work_height - other - 48.0).clamp(120.0, MAXIMUM_CARDS_HEIGHT)
     }
@@ -773,7 +775,6 @@ impl App {
         unsafe {
             BeginPaint(self.hwnd, &mut paint);
         }
-        let maximum = self.maximum_cards_height();
         let dpi = self.dpi();
         if let Some(composition) = self.surface.paint(
             self.hwnd,
@@ -783,7 +784,7 @@ impl App {
             &self.state,
             &self.interaction,
             self.scroll,
-            maximum,
+            self.cards_maximum_height,
         ) {
             self.hits = composition.hits;
             self.cards_content_height = composition.cards_content_height;
@@ -796,8 +797,11 @@ impl App {
 
     /// 依內容高度調整視窗（寬度固定，高度隨 GPU 數量與狀態訊息變化）。
     fn fit_window_to_content(&mut self, repaint: bool) {
-        let maximum = self.maximum_cards_height();
-        let composition = self.measure(maximum);
+        let natural = self.measure(f32::MAX);
+        let maximum = self.maximum_cards_height(&natural);
+        self.cards_maximum_height = maximum;
+        // 卡片未超過上限時版面與不限高度時完全相同，只有需要捲動才重新量測
+        let composition = if natural.cards_content_height <= maximum { natural } else { self.measure(maximum) };
         self.hits = composition.hits;
         let scale = self.scale();
         let dpi = self.dpi();
@@ -1286,6 +1290,7 @@ mod tests {
                 scroll: 0.0,
                 cards_content_height: 0.0,
                 cards_viewport_height: 0.0,
+                cards_maximum_height: MAXIMUM_CARDS_HEIGHT,
                 receiver,
                 poller: None,
                 coordinator: None,
@@ -1314,6 +1319,29 @@ mod tests {
             assert!(!app.hits.is_empty(), "再次顯示必須同步最新狀態的版面");
             assert!(IsWindowVisible(hwnd).as_bool());
             assert!(GetUpdateRect(hwnd, None, false).as_bool());
+
+            // 卡片未超過上限時直接沿用不限高度的版面，必須與依上限重新量測的結果相同。
+            let positions = |hits: &[Hit]| hits.iter().map(|hit| (hit.control, hit.rect, hit.clip)).collect::<Vec<_>>();
+            let limited = app.measure(app.cards_maximum_height);
+            assert!(limited.cards_content_height <= app.cards_maximum_height);
+            assert_eq!(positions(&app.hits), positions(&limited.hits));
+
+            // 卡片超過上限時必須改用受限的版面，控制項帶有捲動裁切範圍。
+            let gpus = (0..12)
+                .map(|index| crate::reading::GpuReading {
+                    id: format!("GpuNvidia:Test:{index}"),
+                    name: "Test".into(),
+                    ..Default::default()
+                })
+                .collect();
+            let snapshot = crate::reading::HardwareSnapshot { gpus, ..Default::default() };
+            app.state.apply_snapshot(&snapshot, &DriverStatus::default());
+            app.fit_window_to_content(false);
+            let limited = app.measure(app.cards_maximum_height);
+            assert!(limited.cards_content_height > app.cards_maximum_height);
+            assert_eq!(limited.cards_viewport.height, app.cards_maximum_height);
+            assert_eq!(positions(&app.hits), positions(&limited.hits));
+            assert!(app.hits.iter().any(|hit| hit.clip.is_some()));
             drop(app);
             drop(window);
             windows::Win32::System::Com::CoUninitialize();

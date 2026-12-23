@@ -8,7 +8,9 @@ namespace ThermoTray.Sensors;
 /// <summary>
 /// ThermoTray 感測器 sidecar。由 Rust 主程式啟動並透過 stdin/stdout 以單行文字協定溝通：
 /// <list type="bullet">
-/// <item><c>READ</c>：更新所有硬體並回傳一行 JSON 原始感測器樹（不做任何挑選或估算）。</item>
+/// <item><c>READ</c>：更新所有硬體並回傳一行 JSON 原始感測器樹（不做任何挑選或估算）。
+/// 首次讀取後停用 NVIDIA GPU 用不到的昂貴查詢，已停用的感測器不再輸出。</item>
+/// <item><c>READALL</c>：與 <c>READ</c> 相同但不停用任何查詢，供 <c>--diagnostics</c> 取得完整清單。</item>
 /// <item><c>DRIVER</c>：回傳 PawnIO 驅動程式安裝狀態。</item>
 /// <item><c>EXIT</c> 或 stdin 關閉：關閉 LibreHardwareMonitor 並結束。</item>
 /// </list>
@@ -18,21 +20,27 @@ internal static class Program
 {
     private static readonly UpdateVisitor HardwareUpdater = new();
 
+    /// <summary>已停止更新、只剩過期數值的感測器；絕不輸出。</summary>
+    private static readonly HashSet<ISensor> SuspendedSensors = new(ReferenceEqualityComparer.Instance);
+
     private static int Main()
     {
         var input = new StreamReader(Console.OpenStandardInput(), new UTF8Encoding(false));
         var output = Console.OpenStandardOutput();
         var computer = new Computer { IsCpuEnabled = true, IsGpuEnabled = true };
         var opened = false;
+        var trimmed = false;
 
         try
         {
             string? request;
             while ((request = input.ReadLine()) is not null)
             {
-                switch (request.Trim())
+                var command = request.Trim();
+                switch (command)
                 {
                     case "READ":
+                    case "READALL":
                         WriteLine(output, writer =>
                         {
                             try
@@ -44,6 +52,12 @@ internal static class Program
                                 }
 
                                 computer.Accept(HardwareUpdater);
+                                if (!trimmed && command == "READ")
+                                {
+                                    trimmed = true;
+                                    NvidiaUpdateTrimmer.Trim(computer, SuspendedSensors);
+                                }
+
                                 WriteTree(writer, computer);
                             }
                             catch (Exception exception)
@@ -130,7 +144,7 @@ internal static class Program
                 sensor.ValuesTimeWindow = TimeSpan.Zero;
             }
 
-            if (sensor.SensorType is not (SensorType.Temperature or SensorType.Load))
+            if (sensor.SensorType is not (SensorType.Temperature or SensorType.Load) || SuspendedSensors.Contains(sensor))
             {
                 continue;
             }

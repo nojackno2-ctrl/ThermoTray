@@ -1,5 +1,15 @@
 # AI handoff
 
+## 2026-12-23 Claude：sidecar NVIDIA 更新成本與可見視窗版面最佳化
+
+- 基線：`main`／`83124f1`，工作樹乾淨。先量測再修改：安裝中的 v2.0.0（隱藏、2 秒週期）60 秒用掉 sidecar 0.844 s、主程式 0.359 s CPU。拆解後，LibreHardwareMonitor 0.9.6 的 `NvidiaGpu.Update()` 約 35 ms CPU，其中 `GetPowerTopology` 約 25.5 ms、D3D 節點約 7 ms、時脈 1.6 ms、電壓 1.3 ms；NVML 的 PCIe 流量幾乎不耗 CPU，但阻塞約 58 ms。這些值主程式從不顯示。
+- 修正：新增 `sensors/ThermoTray.Sensors/NvidiaUpdateTrimmer.cs`，第一次 `READ` 後以反射清除 `_powers`、`_clocks`、`_coreVoltage`、`_nvmlDevice`；`GPU Core` 使用率已有有效值時再清除 `_d3dDeviceId`（否則保留 D3D 備援）。上游沒有公開選項；欄位不存在時個別略過並維持完整更新。**升級 LibreHardwareMonitorLib 時必須重新核對這些私有欄位名稱**（csproj 已加註），欄位改名不會報錯，只會失去省電效果。
+- 停用後的感測器仍帶著最後數值，其中功耗與 D3D 屬 Load 類型，因此以實例集合排除、不再輸出，避免過期值被當成使用率。新增 `READALL` 命令（不停用任何查詢），`--diagnostics` 改用它，報告內容不減少。
+- UI：`fit_window_to_content` 在卡片未超過上限時沿用同一次量測，`paint` 沿用快取的高度上限；視窗可見時每次更新的 `compose` 由 4 次降為 2 次（單次約 1.7 ms，節省量為推算，未在實際視窗量測）。
+- 量測（i9-13900K＋RTX 4080＋UHD 770，未提權，依序執行；每版連續 100 次與間隔 1 秒 14 次）：連續 33.4→5.6 ms CPU、98→8.4 ms 回應；間隔 39.1→4.5 ms CPU、102→7.5 ms 回應。`READ` 只少了 NVIDIA 的 GPU Power、GPU Board Power 與 15 個 D3D 項目；`READALL` 清單與舊版 `READ` 相同（123 列）。以 `HardwareSensorService` 串接新舊 sidecar，選出的裝置識別碼與感測器來源相同。
+- 驗證：`cargo fmt --check`、clippy `-D warnings`、89 個單元＋5 個安裝契約測試、release build、`dotnet format --verify-no-changes`、sidecar 單檔 publish 全部通過；mt.exe 確認 requireAdministrator。視窗回歸測試加上「沿用版面＝重新量測」與「12 張 GPU 需捲動」兩種情況。
+- 未驗證：提權下的新 sidecar 與實際 CPU 溫度、其他 NVIDIA 世代、多張 NVIDIA 與 AMD GPU、實際視窗畫面、安裝程式。未升版、未發行、未覆蓋安裝中的程式；安裝版需重新安裝才會受益。
+
 ## 2026-10-24 Codex：背景更新與 sidecar 通訊修正（已驗證，本機提交）
 
 - 基線：`main`／`33476d5`，`git status --short` 與差異皆空；已讀協作規則與交接。父代理透過 `agent-delegation-tools` 委派有限修正，再獨立檢查差異與重跑驗證；子代理不提交。依使用者最新規則僅做本機提交，單次略過自動推送 hook，不推送遠端。

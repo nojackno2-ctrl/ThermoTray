@@ -541,9 +541,13 @@ impl HardwareSensorService {
         Self { path: sidecar_path(), sidecar: None, retry_after: None }
     }
 
-    /// 讀取原始感測器樹。
+    /// 讀取完整的原始感測器樹（供 `--diagnostics` 使用），不停用任何昂貴的查詢。
     pub fn read_raw(&mut self) -> Result<RawTree, SensorError> {
-        let line = self.request("READ")?;
+        self.read_tree("READALL")
+    }
+
+    fn read_tree(&mut self, command: &str) -> Result<RawTree, SensorError> {
+        let line = self.request(command)?;
         let tree: RawTree = serde_json::from_str(&line).map_err(|error| SensorError::Protocol(error.to_string()))?;
         match tree.error {
             Some(message) => Err(SensorError::Sensor(message)),
@@ -553,7 +557,7 @@ impl HardwareSensorService {
 
     /// 讀取一次完整的硬體快照。
     pub fn read(&mut self) -> Result<HardwareSnapshot, SensorError> {
-        self.read_raw().map(|tree| select_snapshot(&tree))
+        self.read_tree("READ").map(|tree| select_snapshot(&tree))
     }
 
     /// 查詢 PawnIO 驅動程式狀態。任何失敗都視為未安裝，絕不假設驅動程式可用。
