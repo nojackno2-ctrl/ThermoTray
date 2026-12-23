@@ -6,7 +6,7 @@
 - 發行方式：對 `main` 執行 `release.yml` 的 workflow_dispatch；完整測試與打包通過後才建立 tag 與 release。
 - 結果：Release run 51330587776 與 Build run 51330577043 皆成功；`v2.0.1` 指向 7c4d638，已公開且標為 Latest：https://github.com/nojackno2-ctrl/ThermoTray/releases/tag/v2.0.1 。
 - 發行檔核對：重新下載後與 SHA256SUMS.txt 相符（安裝程式 4583b8ef…8ebf30、可攜版 0d1311db…6a73c5）；三個執行檔版本皆為 2.0.1，主程式含 requireAdministrator，可攜版 sidecar 可正常回應 `READ`。
-- 未驗證：2.0.1 安裝程式沒有實際執行（本機仍為功能相同的 2.0.0／e9f6854 建置）；1.1.8 → 2.0.1 的互動式升級與舊版交接對話方塊；執行檔未簽章。發行說明只有自動產生的變更連結。
+- 未驗證：2.0.1 安裝程式沒有實際執行（本機仍為功能相同的 2.0.0／e9f6854 建置）；1.1.8 → 2.0.1 的互動式升級與舊版交接對話方塊；執行檔未簽章。發行說明已於同日依使用者要求補上中英文內容（含已知限制），發行檔與 tag 未變。
 
 ## 2026-12-23 Claude：sidecar NVIDIA 更新成本與可見視窗版面最佳化
 
