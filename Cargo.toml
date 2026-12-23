@@ -1,7 +1,7 @@
 [package]
 name = "thermotray"
 # Single source of truth for the product version. The installer, CI and the sensor sidecar read it from here.
-version = "2.0.0"
+version = "2.0.1"
 edition = "2021"
 rust-version = "1.85"
 description = "Windows notification-area CPU/GPU temperature and utilization monitor"

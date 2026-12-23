@@ -1,5 +1,10 @@
 # AI handoff
 
+## 2026-12-23 Claude：v2.0.1 升版與發行
+
+- 使用者明確要求「升版到 2.0.1 並發行」。版本由 `Cargo.toml`、`Cargo.lock` 與安裝程式預設值升為 2.0.1；程式行為與 1078140 相同。v2.0.0 從未建立 tag 或公開發行，因此 2.0.1 是第一個公開的 Rust 版本（上一個公開版為 v1.1.8）。
+- 發行方式：對 `main` 執行 `release.yml` 的 workflow_dispatch；完整測試與打包通過後才建立 tag 與 release。
+
 ## 2026-12-23 Claude：sidecar NVIDIA 更新成本與可見視窗版面最佳化
 
 - 基線：`main`／`83124f1`，工作樹乾淨。先量測再修改：安裝中的 v2.0.0（隱藏、2 秒週期）60 秒用掉 sidecar 0.844 s、主程式 0.359 s CPU。拆解後，LibreHardwareMonitor 0.9.6 的 `NvidiaGpu.Update()` 約 35 ms CPU，其中 `GetPowerTopology` 約 25.5 ms、D3D 節點約 7 ms、時脈 1.6 ms、電壓 1.3 ms；NVML 的 PCIe 流量幾乎不耗 CPU，但阻塞約 58 ms。這些值主程式從不顯示。

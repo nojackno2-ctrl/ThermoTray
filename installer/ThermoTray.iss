@@ -6,12 +6,12 @@
 ; 2. 發布 .NET 感測器 sidecar（自包含單一檔）至同一個目錄：
 ;    dotnet publish .\sensors\ThermoTray.Sensors\ThermoTray.Sensors.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o .\publish\win-x64
 ; 3. 呼叫 ISCC 進行編譯：
-;    ISCC.exe /DAppVersion=2.0.0 .\installer\ThermoTray.iss
+;    ISCC.exe /DAppVersion=2.0.1 .\installer\ThermoTray.iss
 
 #define AppName "ThermoTray"
 ; 可由 CI 或命令列參數 /DAppVersion=<version> 覆蓋預設版本號
 #ifndef AppVersion
-  #define AppVersion "2.0.0"
+  #define AppVersion "2.0.1"
 #endif
 #define AppPublisher "ThermoTray"
 #define AppURL "https://github.com/nojackno2-ctrl/ThermoTray"
